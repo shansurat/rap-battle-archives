@@ -471,8 +471,12 @@ export function StatsTab({ profile, stats, onSelectYear }: StatsTabProps) {
                         )}
                       </div>
                       {tile.badge && (
-                        <span className="px-1 py-0.5 text-[8px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0">
-                          {tile.badge}
+                        <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-emerald-400 leading-none shrink-0">
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-1.5 h-1.5 rounded-none bg-emerald-500 shrink-0"
+                          />
+                          <span>{tile.badge}</span>
                         </span>
                       )}
                     </div>

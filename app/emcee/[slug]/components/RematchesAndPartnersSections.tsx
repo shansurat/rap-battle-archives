@@ -98,10 +98,9 @@ function MeetingSquares({ battles }: { battles: EmceeBattleItem[] }) {
               aria-label={`Meeting ${idx + 1}: ${battle.matchupLabel}`}
               data-outcome={bucket}
               className={cn(
-                "w-4 h-4 rounded-none flex items-center justify-center text-[8px] font-black leading-none text-neutral-950/90 hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
+                "w-4 h-4 rounded-none flex items-center justify-center text-[8px] font-black leading-none hover:scale-110 hover:ring-1 hover:ring-white/80 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
                 style.squareClass,
-                bucket === "upcoming" && "text-amber-300",
-                bucket === "unjudged" && "text-neutral-200"
+                style.squareTextClass
               )}
             >
               {style.shortCode}
@@ -211,7 +210,7 @@ function MeetingsDrawer({
               </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="shrink-0 sm:min-w-[58px] sm:flex sm:justify-end">
               <OutcomeBadge
                 outcome={battle.outcome}
                 scoreLabel={battle.scoreLabel}
@@ -402,8 +401,12 @@ export function RematchesSection({
                         )}
 
                         {opp.hasUpcoming && (
-                          <span className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none">
-                            Upcoming
+                          <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+                            />
+                            <span>Upcoming</span>
                           </span>
                         )}
                       </div>
@@ -629,8 +632,12 @@ export function PartnersSection({
                         )}
 
                         {partner.hasUpcoming && (
-                          <span className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none">
-                            Upcoming
+                          <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+                            />
+                            <span>Upcoming</span>
                           </span>
                         )}
                       </div>

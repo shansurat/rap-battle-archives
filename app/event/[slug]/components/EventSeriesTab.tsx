@@ -117,8 +117,12 @@ export function EventSeriesTab({ seriesName, editions }: EventSeriesTabProps) {
                       {edition.eventName}
                     </span>
                     {edition.isCurrent && (
-                      <span className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none shrink-0">
-                        Current
+                      <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block w-1.5 h-1.5 rounded-none bg-amber-400 shrink-0"
+                        />
+                        <span>Current</span>
                       </span>
                     )}
                     {edition.childDaysCount > 1 && (

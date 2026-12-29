@@ -721,6 +721,8 @@ describe("EmceeContent", () => {
       .getAllByTestId("emcee-recent-form")[0]
       .querySelectorAll('[data-testid="recent-form-square"]');
     expect(formSquares).toHaveLength(3);
+    expect(formSquares[0].className).toContain("text-neutral-950");
+    expect(formSquares[0].className).not.toContain("text-white");
     expect(screen.getAllByTestId("judge-vote-share")[0].textContent).toBe("65%");
     expect(
       screen.getAllByTestId("emcee-judging-profile")[0].textContent
@@ -1230,6 +1232,16 @@ describe("EmceeContent", () => {
     expect(partnerBattleItem.textContent).toContain("vs Vitrum / Partner B");
     expect(partnerBattleItem.textContent).toContain("Dos Por Dos 2024 · Finals");
     expect(partnerBattleItem.textContent).not.toContain("Ahon 15");
+
+    // OutcomeBadge renders borderless square dot + editorial typography (no tinted chip fill/border)
+    const outcomeBadge = within(partnerBattleItem as HTMLElement).getByTestId(
+      "outcome-badge"
+    );
+    expect(outcomeBadge).toHaveAttribute("data-outcome", "win");
+    expect(outcomeBadge.textContent).toContain("W");
+    expect(outcomeBadge.textContent).toContain("5-0");
+    expect(outcomeBadge.className).not.toContain("bg-emerald-500/15");
+    expect(outcomeBadge.className).not.toContain("border-emerald-500/");
   });
 
   it("renders Records & Pace extremes strip with win streak, 1-vote clutch record, interactive busiest year, 1M+ tiers, and layoff comeback link", () => {

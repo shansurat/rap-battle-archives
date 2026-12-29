@@ -268,24 +268,36 @@ function BattleDecisionPill({
 }) {
   if (battle.isUpcoming) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none shrink-0">
-        Upcoming
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+        />
+        <span>Upcoming</span>
       </span>
     );
   }
 
   if (battle.isTryout) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-blue-500/15 text-blue-300 border border-blue-500/30 rounded-none shrink-0">
-        Tryout
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-amber-400/85 shrink-0"
+        />
+        <span>Tryout</span>
       </span>
     );
   }
 
   if (battle.isPromo) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-neutral-800/80 text-neutral-300 border border-neutral-700/70 rounded-none shrink-0">
-        Promo
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-violet-400/85 shrink-0"
+        />
+        <span>Promo</span>
       </span>
     );
   }
@@ -295,33 +307,53 @@ function BattleDecisionPill({
       return (
         <span
           data-testid="spoiler-hidden-pill"
-          className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-neutral-900 text-muted-foreground/70 border border-border/50 rounded-none shrink-0"
+          className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/70 leading-none shrink-0 select-none"
         >
-          Hidden
+          <span
+            aria-hidden="true"
+            className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-600 shrink-0"
+          />
+          <span>Hidden</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-neutral-900/70 text-muted-foreground/60 border border-border/40 rounded-none shrink-0">
-        Unjudged
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/60 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-700 shrink-0"
+        />
+        <span>Unjudged</span>
       </span>
     );
   }
 
   if (battle.isNoShow) {
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-neutral-800/80 text-neutral-300 border border-neutral-700/70 rounded-none shrink-0">
-        No-Show
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-500 shrink-0"
+        />
+        <span>No-Show</span>
       </span>
     );
   }
 
   if (battle.isDraw) {
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30 rounded-none shrink-0">
-        <span>Draw</span>
+      <span className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-sky-400 shrink-0"
+        />
+        <span className="text-[10px] font-black uppercase tracking-[0.12em] text-sky-300">
+          Draw
+        </span>
         {battle.scoreLabel && (
-          <span className="font-mono font-bold">{battle.scoreLabel}</span>
+          <span className="font-mono text-[11px] font-medium text-neutral-400 tabular-nums">
+            {battle.scoreLabel}
+          </span>
         )}
       </span>
     );
@@ -333,14 +365,23 @@ function BattleDecisionPill({
       return (
         <span
           data-testid="battle-score-pill"
-          className={cn(
-            "inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums rounded-none border shrink-0",
-            isClose
-              ? "bg-amber-500/12 text-amber-300 border-amber-500/30"
-              : "bg-emerald-500/12 text-emerald-300 border-emerald-500/30"
-          )}
+          className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none"
         >
-          {battle.scoreLabel}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+              isClose ? "bg-amber-400" : "bg-emerald-500"
+            )}
+          />
+          <span
+            className={cn(
+              "font-mono text-[11px] font-semibold tabular-nums",
+              isClose ? "text-amber-300" : "text-neutral-300"
+            )}
+          >
+            {battle.scoreLabel}
+          </span>
         </span>
       );
     }
@@ -348,16 +389,24 @@ function BattleDecisionPill({
     return (
       <span
         data-testid="battle-score-pill"
-        className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0"
+        className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-emerald-400 leading-none shrink-0 select-none"
       >
-        Judged
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-emerald-500 shrink-0"
+        />
+        <span>Judged</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-neutral-900/70 text-muted-foreground/60 border border-border/40 rounded-none shrink-0">
-      Unjudged
+    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/60 leading-none shrink-0 select-none">
+      <span
+        aria-hidden="true"
+        className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-700 shrink-0"
+      />
+      <span>Unjudged</span>
     </span>
   );
 }

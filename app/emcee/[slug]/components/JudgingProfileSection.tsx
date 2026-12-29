@@ -56,14 +56,21 @@ export function JudgingProfileSection({
             {showFullJudging && streak && streak.count >= 2 && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-none border",
-                  streak.type === "win"
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
-                    : "bg-red-500/15 text-red-400 border-red-500/35"
+                  "inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] leading-none",
+                  streak.type === "win" ? "text-emerald-400" : "text-red-400"
                 )}
               >
-                {streak.type === "win" ? "W" : "L"}
-                {streak.count} Streak
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                    streak.type === "win" ? "bg-emerald-500" : "bg-red-500"
+                  )}
+                />
+                <span>
+                  {streak.type === "win" ? "W" : "L"}
+                  {streak.count} Streak
+                </span>
               </span>
             )}
           </div>
@@ -89,8 +96,9 @@ export function JudgingProfileSection({
                           data-testid="recent-form-square"
                           aria-label={`${battle.matchupLabel} — ${style.label}`}
                           className={cn(
-                            "w-[18px] h-[18px] rounded-none flex items-center justify-center text-[9px] font-black text-white/95 transition-transform duration-150 hover:scale-110 hover:ring-1 hover:ring-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
-                            style.squareClass
+                            "w-[18px] h-[18px] rounded-none flex items-center justify-center text-[9px] font-black leading-none transition-transform duration-150 hover:scale-110 hover:ring-1 hover:ring-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
+                            style.squareClass,
+                            style.squareTextClass
                           )}
                         >
                           {style.shortCode}

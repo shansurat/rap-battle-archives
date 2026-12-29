@@ -15,22 +15,40 @@ import type {
 function RosterOutcomeBadge({ outcome }: { outcome: EventRosterOutcome }) {
   if (outcome === "win") {
     return (
-      <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0">
-        W
+      <span className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-emerald-500 shrink-0"
+        />
+        <span className="text-[10px] font-black uppercase text-emerald-400">
+          W
+        </span>
       </span>
     );
   }
   if (outcome === "loss") {
     return (
-      <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30 rounded-none shrink-0">
-        L
+      <span className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-red-500 shrink-0"
+        />
+        <span className="text-[10px] font-black uppercase text-red-400">
+          L
+        </span>
       </span>
     );
   }
   if (outcome === "draw") {
     return (
-      <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30 rounded-none shrink-0">
-        D
+      <span className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none">
+        <span
+          aria-hidden="true"
+          className="inline-block w-1.5 h-1.5 rounded-none bg-sky-400 shrink-0"
+        />
+        <span className="text-[10px] font-black uppercase text-sky-300">
+          D
+        </span>
       </span>
     );
   }

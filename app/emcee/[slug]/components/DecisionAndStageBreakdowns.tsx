@@ -75,17 +75,10 @@ function MiniBattleSquares({
               aria-label={`${battle.matchupLabel} — ${style.label}`}
               data-testid="breakdown-battle-square"
               className={cn(
-                "w-3.5 h-3.5 rounded-none flex items-center justify-center text-[7px] font-black leading-none hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
+                "w-3.5 h-3.5 rounded-none flex items-center justify-center text-[7px] font-black leading-none hover:scale-110 hover:ring-1 hover:ring-white/80 transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
                 isFinalsWin
                   ? "bg-amber-400 border border-amber-300/60 text-neutral-950"
-                  : cn(
-                      style.squareClass,
-                      bucket === "upcoming"
-                        ? "text-amber-300"
-                        : bucket === "unjudged"
-                          ? "text-neutral-200"
-                          : "text-neutral-950/90"
-                    )
+                  : cn(style.squareClass, style.squareTextClass)
               )}
             >
               {style.shortCode}
@@ -324,8 +317,12 @@ export function TournamentStageBreakdown({
                     {stage.label}
                   </span>
                   {stage.upcomingCount > 0 && (
-                    <span className="px-1 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none shrink-0">
-                      Upcoming
+                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+                      />
+                      <span>Upcoming</span>
                     </span>
                   )}
                 </div>

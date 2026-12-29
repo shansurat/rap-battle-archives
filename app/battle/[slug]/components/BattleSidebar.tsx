@@ -749,7 +749,8 @@ export function BattleMetaTags({
   battle: BattleDetailModel;
   className?: string;
 }) {
-  const tags: Array<{ label: string; className?: string }> = [];
+  const tags: Array<{ label: string; dotClass?: string; textClass?: string }> =
+    [];
 
   if (battle.matchFormat) {
     tags.push({ label: formatMatchFormat(battle.matchFormat) });
@@ -761,25 +762,25 @@ export function BattleMetaTags({
     tags.push({ label: battle.primaryLanguage });
   }
   if (battle.tournament) {
+    const isFinals = isTournamentFinalsStage(battle.tournament.stage);
     tags.push({
-      label: isTournamentFinalsStage(battle.tournament.stage)
-        ? "Finals"
-        : "Tournament",
-      className: isTournamentFinalsStage(battle.tournament.stage)
-        ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-        : "bg-purple-500/15 text-purple-300 border-purple-500/30",
+      label: isFinals ? "Finals" : "Tournament",
+      dotClass: isFinals ? "bg-amber-400" : "bg-purple-400",
+      textClass: isFinals ? "text-amber-400" : "text-purple-300",
     });
   }
   if (battle.isPromo) {
     tags.push({
       label: "Promo",
-      className: "bg-neutral-800/80 text-neutral-300 border-neutral-700/70",
+      dotClass: "bg-violet-400/85",
+      textClass: "text-neutral-300",
     });
   }
   if (battle.isTryout) {
     tags.push({
       label: "Tryout",
-      className: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+      dotClass: "bg-amber-400/85",
+      textClass: "text-neutral-300",
     });
   }
 
@@ -791,12 +792,20 @@ export function BattleMetaTags({
         <span
           key={t.label}
           className={cn(
-            "px-2 py-0.5 rounded-none border text-[9px] font-bold uppercase tracking-[0.14em]",
-            t.className ||
-              "bg-muted/35 text-muted-foreground border-border/40"
+            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none border border-border/50 bg-transparent text-[9px] font-bold uppercase tracking-[0.14em]",
+            t.textClass || "text-muted-foreground"
           )}
         >
-          {t.label}
+          {t.dotClass && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                t.dotClass
+              )}
+            />
+          )}
+          <span>{t.label}</span>
         </span>
       ))}
     </div>

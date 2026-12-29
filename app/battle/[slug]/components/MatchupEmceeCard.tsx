@@ -12,6 +12,10 @@ import {
 } from "@/components/ui/hover-card";
 import { FallbackAvatar } from "@/app/battles/cards/battle-card-shared";
 import { cn } from "@/lib/utils";
+import {
+  OUTCOME_STYLES,
+  toOutcomeStyleBucket,
+} from "@/lib/utils/outcome-styles";
 import type { BattleParticipantItem, BattlePriorBattleRef } from "../types";
 import { OrdinalText } from "./OrdinalText";
 
@@ -41,27 +45,7 @@ function getOutcomeShortCode(
 }
 
 function getFormSquareClass(outcome: "win" | "loss" | "draw"): string {
-  switch (outcome) {
-    case "win":
-      return "bg-emerald-500";
-    case "loss":
-      return "bg-rose-500/80";
-    case "draw":
-      return "bg-sky-400/80";
-  }
-}
-
-function getFormTileClass(outcome: BattlePriorBattleRef["outcome"]): string {
-  switch (outcome) {
-    case "win":
-      return "bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:border-emerald-400/70";
-    case "loss":
-      return "bg-rose-500/15 text-rose-400 border-rose-500/35 hover:border-rose-400/70";
-    case "draw":
-      return "bg-sky-500/15 text-sky-300 border-sky-500/35 hover:border-sky-400/70";
-    default:
-      return "bg-muted/35 text-muted-foreground border-border/50 hover:border-foreground/40";
-  }
+  return OUTCOME_STYLES[outcome].dotClass;
 }
 
 export function MatchupEmceeCard({
@@ -565,28 +549,39 @@ export function MatchupEmceeCard({
                   )}
                 </div>
                 <div className="flex items-center gap-1">
-                  {recentPriorForm.map((item) => (
-                    <Link
-                      key={item.battleId}
-                      href={`/battle/${item.slug}`}
-                      title={`${getOutcomeShortCode(item.outcome)} vs ${
-                        item.opponentLabel
-                      }${item.eventName ? ` · ${item.eventName}` : ""}${
-                        item.year ? ` (${item.year})` : ""
-                      }`}
-                      className={cn(
-                        "w-6 h-5 border rounded-none flex items-center justify-center text-[10px] font-mono font-black transition-colors",
-                        getFormTileClass(item.outcome)
-                      )}
-                    >
-                      {getOutcomeShortCode(item.outcome)}
-                    </Link>
-                  ))}
+                  {recentPriorForm.map((item) => {
+                    const style =
+                      OUTCOME_STYLES[toOutcomeStyleBucket(item.outcome)];
+                    return (
+                      <Link
+                        key={item.battleId}
+                        href={`/battle/${item.slug}`}
+                        data-testid="entering-form-square"
+                        title={`${getOutcomeShortCode(item.outcome)} vs ${
+                          item.opponentLabel
+                        }${item.eventName ? ` · ${item.eventName}` : ""}${
+                          item.year ? ` (${item.year})` : ""
+                        }`}
+                        className={cn(
+                          "w-[18px] h-[18px] rounded-none flex items-center justify-center text-[9px] font-black leading-none transition-transform duration-150 hover:scale-110 hover:ring-1 hover:ring-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
+                          style.squareClass,
+                          style.squareTextClass
+                        )}
+                      >
+                        {getOutcomeShortCode(item.outcome)}
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {snap.lastPriorBattle && (
+            {snap.lastPriorBattle && (() => {
+              const lastStyle =
+                OUTCOME_STYLES[
+                  toOutcomeStyleBucket(snap.lastPriorBattle.outcome)
+                ];
+              return (
               <Link
                 href={`/battle/${snap.lastPriorBattle.slug}`}
                 data-testid="hover-last-prior-battle"
@@ -596,13 +591,22 @@ export function MatchupEmceeCard({
                   <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground/70 shrink-0">
                     Last
                   </span>
-                  <span
-                    className={cn(
-                      "px-1 py-0.5 border text-[9px] font-mono font-black leading-none shrink-0 rounded-none",
-                      getFormTileClass(snap.lastPriorBattle.outcome)
-                    )}
-                  >
-                    {getOutcomeShortCode(snap.lastPriorBattle.outcome)}
+                  <span className="inline-flex items-center gap-1 leading-none shrink-0 select-none">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                        lastStyle.dotClass
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "text-[10px] font-black uppercase",
+                        lastStyle.tooltipMetaClass
+                      )}
+                    >
+                      {getOutcomeShortCode(snap.lastPriorBattle.outcome)}
+                    </span>
                   </span>
                   <div className="min-w-0">
                     <span className="block text-[11px] font-bold text-foreground group-hover:text-white truncate">
@@ -626,7 +630,8 @@ export function MatchupEmceeCard({
                   className="w-3 h-3 text-muted-foreground/50 group-hover:text-foreground shrink-0 transition-colors"
                 />
               </Link>
-            )}
+              );
+            })()}
           </div>
         )}
 
@@ -658,13 +663,13 @@ export function MatchupEmceeCard({
                 <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground/75 shrink-0 mt-1">
                   {visibleChampionships.length === 1 ? "Title" : "Titles"}
                 </span>
-                <div className="flex flex-wrap justify-end gap-1">
+                <div className="flex flex-wrap justify-end gap-x-2.5 gap-y-1">
                   {visibleChampionships.map((title) =>
                     title.slug ? (
                       <Link
                         key={title.tournamentId}
                         href={`/tournament/${title.slug}`}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-none transition-colors"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400/95 hover:text-amber-300 transition-colors"
                       >
                         <Trophy
                           solid
@@ -676,7 +681,7 @@ export function MatchupEmceeCard({
                     ) : (
                       <span
                         key={title.tournamentId}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30 rounded-none"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400/95"
                       >
                         <Trophy
                           solid

@@ -353,12 +353,12 @@ function EmceeLeagueCard({
                 <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-muted-foreground/75 shrink-0 mt-1">
                   {championships.length === 1 ? "Title" : "Titles"}
                 </span>
-                <div className="flex flex-wrap justify-end gap-1">
+                <div className="flex flex-wrap justify-end gap-x-2.5 gap-y-1">
                   {championships.map((title) => (
                     <Link
                       key={title.tournamentId}
                       href={`/tournament/${title.slug}`}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded-none transition-colors"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400/95 hover:text-amber-300 transition-colors"
                     >
                       <Trophy
                         solid

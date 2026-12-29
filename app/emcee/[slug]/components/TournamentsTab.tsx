@@ -253,10 +253,12 @@ export function TournamentsTab({
                           >
                             {battle.tournament?.stage || "Match"}
                           </span>
-                          <OutcomeBadge
-                            outcome={battle.outcome}
-                            scoreLabel={battle.scoreLabel}
-                          />
+                          <div className="w-14 shrink-0 flex items-center">
+                            <OutcomeBadge
+                              outcome={battle.outcome}
+                              scoreLabel={battle.scoreLabel}
+                            />
+                          </div>
                           <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-neutral-200 truncate">
                             <OpponentMatchupText
                               opponentsLabel={battle.opponentsLabel}

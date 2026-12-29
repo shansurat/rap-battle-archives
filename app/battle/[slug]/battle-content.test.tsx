@@ -810,6 +810,18 @@ describe("BattleContent", () => {
       expect(
         within(hoverCard).getByTestId("hover-last-prior-battle")
       ).toHaveTextContent("vs EJ Power");
+      const enteringFormSquares = within(hoverCard).queryAllByTestId(
+        "entering-form-square"
+      );
+      if (enteringFormSquares.length > 0) {
+        expect(enteringFormSquares[0].className).toContain("text-neutral-950");
+        expect(enteringFormSquares[0].className).not.toContain(
+          "bg-emerald-500/15"
+        );
+        expect(enteringFormSquares[0].className).not.toContain(
+          "bg-rose-500/15"
+        );
+      }
       expect(
         within(hoverCard).getByTestId("hover-career-record")
       ).toHaveTextContent("14 battles · 11W–2L (85%)");

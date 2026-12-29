@@ -568,13 +568,22 @@ export function OverviewTab({
               {battle.bracketContext.stage && (
                 <span
                   className={cn(
-                    "px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border rounded-none shrink-0",
+                    "inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest leading-none shrink-0",
                     battle.bracketContext.isFinals
-                      ? "bg-amber-500/15 text-amber-400 border-amber-500/35"
-                      : "bg-purple-500/12 text-purple-300 border-purple-500/30"
+                      ? "text-amber-400"
+                      : "text-purple-300"
                   )}
                 >
-                  {battle.bracketContext.stage}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                      battle.bracketContext.isFinals
+                        ? "bg-amber-400"
+                        : "bg-purple-400"
+                    )}
+                  />
+                  <span>{battle.bracketContext.stage}</span>
                 </span>
               )}
             </div>
@@ -705,8 +714,12 @@ export function OverviewTab({
                         {meeting.eventName || meeting.matchupLabel}
                       </span>
                       {meeting.isCurrent && (
-                        <span className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-none shrink-0">
-                          This Battle
+                        <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-1.5 h-1.5 rounded-none bg-amber-400 shrink-0"
+                          />
+                          <span>This Battle</span>
                         </span>
                       )}
                     </div>

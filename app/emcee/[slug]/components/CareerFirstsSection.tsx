@@ -213,16 +213,29 @@ export function CareerFirstsSection({
                     scoreLabel={group.scoreLabel}
                   />
                 ) : group.targetType === "tournament" ? (
-                  <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-400/90 border border-amber-400/35 rounded-none shrink-0">
-                    Title
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-400/90 leading-none shrink-0">
+                    <Trophy
+                      solid
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 shrink-0"
+                    />
+                    <span>Title</span>
                   </span>
                 ) : group.targetType === "judged" ? (
-                  <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground border border-border/60 rounded-none shrink-0">
-                    Judged
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground leading-none shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-500 shrink-0"
+                    />
+                    <span>Judged</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground border border-border/60 rounded-none shrink-0">
-                    Hosted
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground leading-none shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-1.5 h-1.5 rounded-none bg-neutral-500 shrink-0"
+                    />
+                    <span>Hosted</span>
                   </span>
                 )}
               </div>

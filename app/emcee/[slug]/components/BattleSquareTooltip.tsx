@@ -10,90 +10,21 @@ import Image from "next/image";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { Trophy } from "@/components/ui/icons";
 import { cn, formatDate } from "@/lib/utils";
+import {
+  OUTCOME_STYLES,
+  toOutcomeStyleBucket,
+  type OutcomeStyleBucket,
+  type OutcomeStyleConfig,
+} from "@/lib/utils/outcome-styles";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
 import type { EmceeBattleItem, EmceeBattleOutcome } from "../types";
 import { MatchupText } from "./MatchupText";
 
-export type ContribBucket =
-  | "win"
-  | "loss"
-  | "draw"
-  | "promo"
-  | "tryout"
-  | "upcoming"
-  | "unjudged";
-
-export interface OutcomeStyleConfig {
-  bucket: ContribBucket;
-  label: string;
-  shortCode: string;
-  squareClass: string;
-  dotClass: string;
-  tooltipMetaClass: string;
-}
-
-export const OUTCOME_STYLES: Record<ContribBucket, OutcomeStyleConfig> = {
-  win: {
-    bucket: "win",
-    label: "Win",
-    shortCode: "W",
-    squareClass: "bg-emerald-500 border border-emerald-400/35",
-    dotClass: "bg-emerald-500",
-    tooltipMetaClass: "text-emerald-400",
-  },
-  loss: {
-    bucket: "loss",
-    label: "Loss",
-    shortCode: "L",
-    squareClass: "bg-red-500/85 border border-red-400/30",
-    dotClass: "bg-red-500",
-    tooltipMetaClass: "text-red-400",
-  },
-  draw: {
-    bucket: "draw",
-    label: "Draw",
-    shortCode: "D",
-    squareClass: "bg-sky-400/85 border border-sky-300/35",
-    dotClass: "bg-sky-400",
-    tooltipMetaClass: "text-sky-300",
-  },
-  promo: {
-    bucket: "promo",
-    label: "Promo",
-    shortCode: "P",
-    squareClass: "bg-violet-500/85 border border-violet-400/35",
-    dotClass: "bg-violet-500",
-    tooltipMetaClass: "text-violet-300",
-  },
-  tryout: {
-    bucket: "tryout",
-    label: "Tryout",
-    shortCode: "T",
-    squareClass: "bg-amber-500/80 border border-amber-400/35",
-    dotClass: "bg-amber-500",
-    tooltipMetaClass: "text-amber-300",
-  },
-  upcoming: {
-    bucket: "upcoming",
-    label: "Upcoming",
-    shortCode: "U",
-    squareClass: "bg-amber-500/20 border border-amber-400/80",
-    dotClass: "bg-amber-400",
-    tooltipMetaClass: "text-amber-400",
-  },
-  unjudged: {
-    bucket: "unjudged",
-    label: "Unjudged",
-    shortCode: "–",
-    squareClass: "bg-neutral-600/85 border border-neutral-500/30",
-    dotClass: "bg-neutral-500",
-    tooltipMetaClass: "text-neutral-300",
-  },
-};
+export type ContribBucket = OutcomeStyleBucket;
+export { OUTCOME_STYLES, type OutcomeStyleConfig };
 
 export function toContribBucket(outcome: EmceeBattleOutcome): ContribBucket {
-  if (outcome === "unofficial") return "unjudged";
-  return outcome;
+  return toOutcomeStyleBucket(outcome);
 }
 
 const HasBattleTooltipProviderContext = createContext(false);

@@ -229,7 +229,7 @@ export function BattleContribGrid({
                 solid
                 aria-hidden="true"
                 data-testid="contrib-finals-trophy"
-                className="w-[10px] h-[10px] text-emerald-950 shrink-0"
+                className="w-[10px] h-[10px] text-neutral-950 shrink-0"
               />
             )}
           </Link>
