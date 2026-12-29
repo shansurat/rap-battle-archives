@@ -127,7 +127,7 @@ function MeetingsDrawer({
   return (
     <div
       data-testid={testId}
-      className="mt-2.5 ml-0 sm:ml-[52px] border-l border-border/50 pl-3 flex flex-col divide-y divide-border/25"
+      className="pb-3 pt-1 ml-0 sm:ml-[52px] border-l border-border/50 pl-3 flex flex-col divide-y divide-border/25"
     >
       {battles.map((battle, idx) => {
         const dateLabel = formatShortDate(battle.effectiveDate, battle.yearInt);
@@ -279,13 +279,34 @@ export function RematchesSection({
               </div>
             );
 
+            const canExpand = opp.battles.length > 0;
+
             return (
               <div
                 key={rowKey}
                 data-testid="rematch-row"
-                className="py-3 flex flex-col"
+                className="flex flex-col"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+                <div
+                  data-testid="rematch-row-header"
+                  onClick={
+                    canExpand
+                      ? (e) => {
+                          if (
+                            (e.target as HTMLElement).closest("a, button")
+                          ) {
+                            return;
+                          }
+                          toggleExpanded(rowKey);
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "group/row -mx-2 px-2 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 transition-colors",
+                    canExpand && "cursor-pointer hover:bg-card/60",
+                    isExpanded && "bg-card/30"
+                  )}
+                >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {opp.slug ? (
                       <Link
@@ -355,21 +376,21 @@ export function RematchesSection({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-[52px] sm:pl-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-[52px] sm:pl-0">
                     <MeetingSquares battles={opp.battles} />
 
-                    {opp.battles.length > 0 && (
+                    {canExpand && (
                       <button
                         type="button"
                         onClick={() => toggleExpanded(rowKey)}
                         aria-expanded={isExpanded}
                         aria-label={`Toggle meetings with ${opp.stageName}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground border border-border/50 hover:border-border rounded-none transition-colors"
+                        className="w-7 h-7 inline-flex items-center justify-center text-muted-foreground/65 group-hover/row:text-foreground hover:text-foreground rounded-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       >
-                        <span>{isExpanded ? "Hide" : "Battles"}</span>
                         <ChevronDown
+                          aria-hidden="true"
                           className={cn(
-                            "w-3 h-3 transition-transform duration-200",
+                            "w-3.5 h-3.5 transition-transform duration-200",
                             isExpanded && "rotate-180"
                           )}
                         />
@@ -378,7 +399,7 @@ export function RematchesSection({
                   </div>
                 </div>
 
-                {isExpanded && opp.battles.length > 0 && (
+                {isExpanded && canExpand && (
                   <MeetingsDrawer
                     battles={opp.battles}
                     stageName={stageName}
@@ -487,13 +508,34 @@ export function PartnersSection({
               </div>
             );
 
+            const canExpand = partner.battles.length > 0;
+
             return (
               <div
                 key={rowKey}
                 data-testid="partner-row"
-                className="py-3 flex flex-col"
+                className="flex flex-col"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+                <div
+                  data-testid="partner-row-header"
+                  onClick={
+                    canExpand
+                      ? (e) => {
+                          if (
+                            (e.target as HTMLElement).closest("a, button")
+                          ) {
+                            return;
+                          }
+                          toggleExpanded(rowKey);
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "group/row -mx-2 px-2 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 transition-colors",
+                    canExpand && "cursor-pointer hover:bg-card/60",
+                    isExpanded && "bg-card/30"
+                  )}
+                >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {partner.slug ? (
                       <Link
@@ -582,21 +624,21 @@ export function PartnersSection({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-[52px] sm:pl-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-[52px] sm:pl-0">
                     <MeetingSquares battles={partner.battles} />
 
-                    {partner.battles.length > 0 && (
+                    {canExpand && (
                       <button
                         type="button"
                         onClick={() => toggleExpanded(rowKey)}
                         aria-expanded={isExpanded}
                         aria-label={`Toggle battles with ${partner.stageName}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground border border-border/50 hover:border-border rounded-none transition-colors"
+                        className="w-7 h-7 inline-flex items-center justify-center text-muted-foreground/65 group-hover/row:text-foreground hover:text-foreground rounded-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
                       >
-                        <span>{isExpanded ? "Hide" : "Battles"}</span>
                         <ChevronDown
+                          aria-hidden="true"
                           className={cn(
-                            "w-3 h-3 transition-transform duration-200",
+                            "w-3.5 h-3.5 transition-transform duration-200",
                             isExpanded && "rotate-180"
                           )}
                         />
@@ -605,7 +647,7 @@ export function PartnersSection({
                   </div>
                 </div>
 
-                {isExpanded && partner.battles.length > 0 && (
+                {isExpanded && canExpand && (
                   <MeetingsDrawer
                     battles={partner.battles}
                     stageName={stageName}

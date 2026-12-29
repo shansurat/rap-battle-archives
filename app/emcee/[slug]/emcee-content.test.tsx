@@ -1157,14 +1157,20 @@ describe("EmceeContent", () => {
       "/battle/gl-plaridhel-vs-vitrum-duo"
     );
 
-    // Expand Vitrum's inline meetings drawer
+    // Expand Vitrum's inline meetings drawer via chevron-only toggle (no bordered "Battles" text button) + row hover container
     expect(
       initialRematchRows[0].querySelector('[data-testid="rematch-battles-list"]')
     ).not.toBeInTheDocument();
     const toggleVitrumBtn = screen.getAllByRole("button", {
       name: "Toggle meetings with Vitrum",
     })[0];
-    fireEvent.click(toggleVitrumBtn);
+    expect(toggleVitrumBtn.textContent?.trim()).toBe("");
+    expect(toggleVitrumBtn.className).not.toContain("border");
+    const vitrumHeader = initialRematchRows[0].querySelector(
+      '[data-testid="rematch-row-header"]'
+    )!;
+    expect(vitrumHeader.className).toContain("hover:bg-card/");
+    fireEvent.click(vitrumHeader);
     const vitrumDrawer = screen
       .getAllByTestId("emcee-rematches")[0]
       .querySelector('[data-testid="rematch-battles-list"]')!;
