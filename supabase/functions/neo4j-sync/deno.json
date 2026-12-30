@@ -1,8 +1,5 @@
 {
   "imports": {
-    "neo4j-driver": "npm:neo4j-driver@^5.14.0",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
-    "@upstash/redis": "npm:@upstash/redis@^1.34.0",
-    "std/": "https://deno.land/std@0.208.0/"
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
   }
 }

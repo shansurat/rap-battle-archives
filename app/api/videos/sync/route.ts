@@ -6,6 +6,38 @@ import { revalidateTag } from "next/cache";
 
 export const maxDuration = 300;
 
+async function notifyPulsoViewRefresh(): Promise<void> {
+  const pulsoUrl = (process.env.PULSO_URL || "").trim().replace(/\/$/, "");
+  const secret = (
+    process.env.PULSO_WEBHOOK_SECRET ||
+    process.env.WEBHOOK_SECRET ||
+    ""
+  ).trim();
+
+  if (!pulsoUrl || !secret) return;
+
+  try {
+    const res = await fetch(`${pulsoUrl}/api/sync`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${secret}`,
+      },
+      body: JSON.stringify({ mode: "views" }),
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    if (!res.ok) {
+      console.warn(`[Pulso] Batched view refresh returned HTTP ${res.status}`);
+    }
+  } catch (err) {
+    console.warn(
+      "[Pulso] Batched view refresh failed:",
+      err instanceof Error ? err.message : err
+    );
+  }
+}
+
 export async function POST(request: Request) {
   try {
     if (!(await isAuthorizedCronOrUser(request))) {
@@ -50,6 +82,7 @@ export async function POST(request: Request) {
 
       revalidateTag("battles", "max");
       revalidateTag("emcees", "max");
+      await notifyPulsoViewRefresh();
 
       return NextResponse.json({
         message: "Video synced successfully",
@@ -172,6 +205,9 @@ export async function POST(request: Request) {
 
       revalidateTag("battles", "max");
       revalidateTag("emcees", "max");
+      if (results.updated > 0) {
+        await notifyPulsoViewRefresh();
+      }
 
       return NextResponse.json({
         message: "Bulk sync completed",

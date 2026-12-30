@@ -421,3 +421,9 @@ entrypoint = "./functions/get-battles/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/get-battle-for-suri/index.ts"
+
+[functions.neo4j-sync]
+enabled = true
+verify_jwt = false
+import_map = "./functions/neo4j-sync/deno.json"
+entrypoint = "./functions/neo4j-sync/index.ts"
