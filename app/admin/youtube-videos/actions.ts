@@ -1650,35 +1650,89 @@ export interface UnmatchedEmceeGroup {
   occurrences: UnmatchedEmceeOccurrence[];
 }
 
+export interface OtherNeedsReviewVideo {
+  videoId: string;
+  youtubeId: string;
+  videoTitle: string;
+  battleId: string | null;
+  reason: string;
+}
+
 export async function getNeedsReviewEmceeGroupsAction(): Promise<{
   ok: boolean;
   data?: UnmatchedEmceeGroup[];
+  otherVideos?: OtherNeedsReviewVideo[];
   error?: string;
 }> {
   const supabase = createAdminClient();
 
   try {
-    const { data: rows, error } = await supabase
-      .from("youtube_videos")
-      .select("id, youtube_id, youtube_title, auto_battle_id, auto_battle_meta")
-      .eq("auto_battle_status", "needs_review")
-      .not("auto_battle_id", "is", null)
-      .order("published_at", { ascending: false });
+    const FETCH_CHUNK_SIZE = 1000;
+    const rows: any[] = [];
+    const seenIds = new Set<string>();
+    let from = 0;
+    let hasMore = true;
 
-    if (error) throw error;
+    while (hasMore) {
+      const { data: chunk, error } = await supabase
+        .from("youtube_videos")
+        .select("id, youtube_id, youtube_title, auto_battle_id, auto_battle_meta")
+        .eq("auto_battle_status", "needs_review")
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("id", { ascending: true })
+        .range(from, from + FETCH_CHUNK_SIZE - 1);
+
+      if (error) throw error;
+
+      if (chunk && chunk.length > 0) {
+        for (const row of chunk) {
+          if (row?.id && !seenIds.has(row.id)) {
+            seenIds.add(row.id);
+            rows.push(row);
+          }
+        }
+        if (chunk.length < FETCH_CHUNK_SIZE) {
+          hasMore = false;
+        } else {
+          from += FETCH_CHUNK_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
 
     const groupMap = new Map<string, UnmatchedEmceeGroup>();
+    const otherVideos: OtherNeedsReviewVideo[] = [];
 
-    for (const row of (rows || []) as any[]) {
-      const battleId: string = row.auto_battle_id;
-      const unmatched = Array.isArray(row.auto_battle_meta?.unmatched_participants)
+    for (const row of rows) {
+      const battleId: string | null = row.auto_battle_id || null;
+      const rawUnmatched = Array.isArray(row.auto_battle_meta?.unmatched_participants)
         ? row.auto_battle_meta.unmatched_participants
         : [];
 
-      for (const u of unmatched) {
-        const rawName = String(u.raw_name || "").trim();
-        if (!rawName) continue;
+      const validUnmatched = rawUnmatched.filter(
+        (u: any) => String(u?.raw_name || "").trim().length > 0
+      );
 
+      // Surface non-emcee needs_review items (or videos missing a linked battle) separately
+      if (!battleId || validUnmatched.length === 0) {
+        otherVideos.push({
+          videoId: row.id,
+          youtubeId: row.youtube_id,
+          videoTitle: row.youtube_title || row.youtube_id,
+          battleId,
+          reason:
+            typeof row.auto_battle_meta?.reason === "string" && row.auto_battle_meta.reason.trim()
+              ? row.auto_battle_meta.reason.trim()
+              : battleId
+                ? "Flagged for manual review."
+                : "No battle linked — inspect video manually.",
+        });
+        continue;
+      }
+
+      for (const u of validUnmatched) {
+        const rawName = String(u.raw_name || "").trim();
         const normalized = normalizeStageName(rawName);
         const key = normalized.toLowerCase();
 
@@ -1698,7 +1752,6 @@ export async function getNeedsReviewEmceeGroupsAction(): Promise<{
           group.rawNames.push(rawName);
         }
 
-        // Merge fuzzy suggestions (deduped by emcee id, sorted by best score)
         if (Array.isArray(u.suggestions)) {
           for (const s of u.suggestions) {
             if (s?.id && !group.suggestions.some((ex) => ex.id === s.id)) {
@@ -1729,12 +1782,76 @@ export async function getNeedsReviewEmceeGroupsAction(): Promise<{
       (a, b) => b.occurrences.length - a.occurrences.length || a.displayName.localeCompare(b.displayName)
     );
 
-    return { ok: true, data: groups };
+    return { ok: true, data: groups, otherVideos };
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to load unmatched emcees for review.";
     console.error("[AutoBattle] getNeedsReviewEmceeGroupsAction error:", message);
     return { ok: false, error: message };
+  }
+}
+
+async function syncDraftBattleNameAndSlug(supabase: any, battleId: string) {
+  const { data: battle } = await supabase
+    .from("battles")
+    .select("id, name, slug, status")
+    .eq("id", battleId)
+    .maybeSingle();
+
+  if (!battle || battle.status !== "draft") return;
+
+  const { data: parts } = await supabase
+    .from("battle_participants")
+    .select("team_side, billed_as, emcee:emcees(stage_name)")
+    .eq("battle_id", battleId);
+
+  if (!parts || parts.length === 0) return;
+
+  const sidesMap = new Map<string, string[]>();
+  for (const p of parts as any[]) {
+    const side = String(p.team_side || "a").toLowerCase();
+    const emceeObj = Array.isArray(p.emcee) ? p.emcee[0] : p.emcee;
+    const name = String(emceeObj?.stage_name || p.billed_as || "").trim();
+    if (!name) continue;
+    const list = sidesMap.get(side) || [];
+    if (!list.includes(name)) list.push(name);
+    sidesMap.set(side, list);
+  }
+
+  const sortedSides = Array.from(sidesMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, names]) => names.join(" & "))
+    .filter(Boolean);
+
+  if (sortedSides.length < 2) return;
+
+  const newName =
+    sortedSides.length >= 4
+      ? `Royal Rumble: ${sortedSides.join(" vs ")}`
+      : sortedSides.join(" vs ");
+
+  const newSlug = battleSlugFromTitle(newName);
+  const updates: Record<string, string> = {};
+
+  if (newName && newName !== battle.name) {
+    updates.name = newName;
+  }
+
+  if (newSlug && newSlug !== battle.slug) {
+    const { data: conflict } = await supabase
+      .from("battles")
+      .select("id")
+      .eq("slug", newSlug)
+      .neq("id", battleId)
+      .maybeSingle();
+
+    if (!conflict) {
+      updates.slug = newSlug;
+    }
+  }
+
+  if (Object.keys(updates).length > 0) {
+    await supabase.from("battles").update(updates).eq("id", battleId);
   }
 }
 
@@ -1789,18 +1906,29 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
       targetEmceeId = emceeRow.id;
       targetEmceeName = emceeRow.stage_name || normalizedName;
 
-      // Save raw spelling as alias so future scrapes auto-match cleanly
-      if (params.saveAlias && normalizedName) {
+      // Save every raw spelling variant from the video titles so future scrapes auto-match
+      if (params.saveAlias) {
         const existingAliases: string[] = Array.isArray(emceeRow.aliases) ? emceeRow.aliases : [];
         const lowerStage = (emceeRow.stage_name || "").toLowerCase().trim();
         const lowerAliasSet = new Set(existingAliases.map((a) => a.toLowerCase().trim()));
-        if (
-          normalizedName.toLowerCase().trim() !== lowerStage &&
-          !lowerAliasSet.has(normalizedName.toLowerCase().trim())
-        ) {
+        const newAliases: string[] = [];
+
+        const rawCandidates = params.occurrences
+          .map((o) => normalizeStageName(o.rawName).trim())
+          .filter(Boolean);
+
+        for (const candidate of rawCandidates) {
+          const lower = candidate.toLowerCase();
+          if (lower !== lowerStage && !lowerAliasSet.has(lower)) {
+            lowerAliasSet.add(lower);
+            newAliases.push(candidate);
+          }
+        }
+
+        if (newAliases.length > 0) {
           await supabase
             .from("emcees")
-            .update({ aliases: [...existingAliases, normalizedName] })
+            .update({ aliases: [...existingAliases, ...newAliases] })
             .eq("id", emceeRow.id);
         }
       }
@@ -1841,7 +1969,7 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
             battle_id: occ.battleId,
             emcee_id: targetEmceeId!,
             team_side: occ.teamSide,
-            billed_as: normalizeStageName(occ.rawName),
+            billed_as: targetEmceeName,
             is_unofficial: false,
           }));
 
@@ -1857,7 +1985,7 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
       }
     }
 
-    // 2. Remove resolved name from youtube_videos.auto_battle_meta & clear needs_review when empty
+    // 2. Remove resolved name from youtube_videos.auto_battle_meta & update status safely
     const resolvedKeys = new Set<string>([
       normalizedName.toLowerCase(),
       ...params.occurrences.map((o) => o.rawName.toLowerCase().trim()),
@@ -1865,13 +1993,38 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
     ]);
 
     const uniqueVideoIds = Array.from(new Set(params.occurrences.map((o) => o.videoId)));
+    const battleIdsToSync = new Set<string>();
     let clearedVideos = 0;
 
     if (uniqueVideoIds.length > 0) {
       const { data: videoRows } = await supabase
         .from("youtube_videos")
-        .select("id, auto_battle_meta, auto_battle_status")
+        .select("id, auto_battle_id, auto_battle_meta, auto_battle_status")
         .in("id", uniqueVideoIds);
+
+      // Count distinct populated team sides per battle so dismissing doesn't mark broken drafts as resolved
+      const affectedBattleIds = Array.from(
+        new Set((videoRows || []).map((vr: any) => vr.auto_battle_id).filter(Boolean))
+      );
+      const battleSidesCount = new Map<string, number>();
+
+      if (affectedBattleIds.length > 0) {
+        const { data: allParts } = await supabase
+          .from("battle_participants")
+          .select("battle_id, team_side")
+          .in("battle_id", affectedBattleIds);
+
+        const sideSets = new Map<string, Set<string>>();
+        for (const p of (allParts || []) as any[]) {
+          if (!p.battle_id) continue;
+          const set = sideSets.get(p.battle_id) || new Set<string>();
+          set.add(String(p.team_side || "a").toLowerCase());
+          sideSets.set(p.battle_id, set);
+        }
+        for (const [bId, set] of sideSets.entries()) {
+          battleSidesCount.set(bId, set.size);
+        }
+      }
 
       for (const vr of (videoRows || []) as any[]) {
         const meta = vr.auto_battle_meta || {};
@@ -1885,10 +2038,31 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
         });
 
         const removedCount = prevUnmatched.length - nextUnmatched.length;
-        const nextStatus =
-          nextUnmatched.length === 0 && vr.auto_battle_status === "needs_review"
-            ? "created_draft"
-            : vr.auto_battle_status;
+        const distinctSides = vr.auto_battle_id ? battleSidesCount.get(vr.auto_battle_id) || 0 : 0;
+        const hasValidMatchup = distinctSides >= 2;
+
+        let nextStatus = vr.auto_battle_status;
+        let nextReason: string;
+
+        if (nextUnmatched.length === 0) {
+          if (hasValidMatchup) {
+            nextStatus =
+              vr.auto_battle_status === "needs_review" ? "created_draft" : vr.auto_battle_status;
+            nextReason =
+              params.mode === "dismiss"
+                ? "Unmatched token(s) dismissed; all sides populated."
+                : "All emcees resolved.";
+            if (vr.auto_battle_id && params.mode !== "dismiss") {
+              battleIdsToSync.add(vr.auto_battle_id);
+            }
+          } else {
+            nextStatus = "needs_review";
+            nextReason =
+              "Battle still has fewer than 2 populated sides after dismissal — review battle manually.";
+          }
+        } else {
+          nextReason = `${nextUnmatched.length} unmatched emcee(s) remaining.`;
+        }
 
         if (nextStatus === "created_draft" && vr.auto_battle_status === "needs_review") {
           clearedVideos++;
@@ -1901,10 +2075,7 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
             params.mode === "dismiss"
               ? meta.matched_emcee_count
               : (Number(meta.matched_emcee_count) || 0) + Math.max(0, removedCount),
-          reason:
-            nextUnmatched.length === 0
-              ? "All emcees resolved."
-              : `${nextUnmatched.length} unmatched emcee(s) remaining.`,
+          reason: nextReason,
         };
 
         await supabase
@@ -1915,6 +2086,11 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
           })
           .eq("id", vr.id);
       }
+    }
+
+    // 3. Sync draft battle name & slug now that all participants are resolved
+    for (const bId of battleIdsToSync) {
+      await syncDraftBattleNameAndSlug(supabase, bId);
     }
 
     revalidatePath("/admin/youtube-videos");
@@ -1932,6 +2108,46 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
     const message =
       err instanceof Error ? err.message : "Failed to resolve unmatched emcee.";
     console.error("[AutoBattle] resolveUnmatchedEmceeGroupAction error:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export async function markReviewVideoResolvedAction(
+  videoId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const supabase = createAdminClient();
+  try {
+    const { data: row, error: fetchErr } = await supabase
+      .from("youtube_videos")
+      .select("id, auto_battle_id, auto_battle_meta")
+      .eq("id", videoId)
+      .single();
+
+    if (fetchErr || !row) {
+      return { ok: false, error: fetchErr?.message || "Video not found." };
+    }
+
+    const nextStatus: AutoBattleStatus = row.auto_battle_id ? "created_draft" : "skipped";
+    const nextMeta = {
+      ...(row.auto_battle_meta || {}),
+      reason: "Marked resolved manually from review queue.",
+    };
+
+    const { error } = await supabase
+      .from("youtube_videos")
+      .update({
+        auto_battle_status: nextStatus,
+        auto_battle_meta: nextMeta,
+      })
+      .eq("id", videoId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath("/admin/youtube-videos");
+    revalidatePath("/admin/battles");
+    return { ok: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to mark review item resolved.";
     return { ok: false, error: message };
   }
 }
