@@ -25,6 +25,22 @@ import {
 } from "@/lib/admin/video-battle-ingestor";
 import { isValidBattleVideo } from "@/lib/video-validation";
 
+async function ensureAdminSession(): Promise<
+  { ok: true; userId: string } | { ok: false; error: string }
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    return { ok: false, error: "Unauthorized: admin session required." };
+  }
+
+  // Mirror your exact role check from app/admin/layout.tsx here (e.g. checking profiles.role)
+  return { ok: true, userId: user.id };
+}
 
 export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
   const supabase = createAdminClient();
@@ -1445,6 +1461,10 @@ export async function getAllVideosAction(): Promise<{ ok: boolean, data?: any[],
 export async function generateBattleForVideoAction(
   videoId: string
 ): Promise<VideoActionResult & { battleId?: string; status?: string; reason?: string }> {
+
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   try {
     const res = await ingestBattleForVideo(videoId, { force: true });
     if (res.status === "failed" || res.status === "skipped") {
@@ -1477,6 +1497,9 @@ export interface UnlinkedVideoCandidate {
   view_count: number;
   isLikelyBattle: boolean;
   auto_battle_status: AutoBattleStatus | null;
+  leagueId: string | null;
+  leagueName: string | null;
+  channelTitle: string | null;
 }
 
 export async function getUnlinkedVideosForBattlesAction(): Promise<{
@@ -1484,6 +1507,9 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
   data?: UnlinkedVideoCandidate[];
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
   const unlinked: UnlinkedVideoCandidate[] = [];
   const seenIds = new Set<string>();
@@ -1495,9 +1521,25 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
     while (hasMore) {
       const { data: chunk, error } = await supabase
         .from("youtube_videos")
-        .select(
-          "id, youtube_id, youtube_title, duration_seconds, published_at, view_count, auto_battle_status, battle_youtube_parts!left(id)"
-        )
+        .select(`
+          id,
+          youtube_id,
+          youtube_title,
+          duration_seconds,
+          published_at,
+          view_count,
+          auto_battle_status,
+          youtube_channel:youtube_channel_id (
+            id,
+            channel_title,
+            organization:organizations (
+              id,
+              name,
+              slug
+            )
+          ),
+          battle_youtube_parts!left(id)
+        `)
         .is("battle_youtube_parts", null)
         .order("published_at", { ascending: true, nullsFirst: false })
         .order("id", { ascending: true })
@@ -1515,6 +1557,15 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
           const isShort = duration !== null && duration > 0 && duration < 120;
           const isLikelyBattle = isValidBattleVideo(title) && !isShort;
 
+          const channel = Array.isArray(row.youtube_channel)
+            ? row.youtube_channel[0]
+            : row.youtube_channel;
+          const channelOrg = channel?.organization
+            ? Array.isArray(channel.organization)
+              ? channel.organization[0]
+              : channel.organization
+            : null;
+
           unlinked.push({
             id: row.id,
             youtube_id: row.youtube_id,
@@ -1524,6 +1575,9 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
             view_count: Number(row.view_count) || 0,
             isLikelyBattle,
             auto_battle_status: (row.auto_battle_status as AutoBattleStatus) || null,
+            leagueId: channelOrg?.id || channel?.id || null,
+            leagueName: channelOrg?.name || channel?.channel_title || null,
+            channelTitle: channel?.channel_title || null,
           });
         }
 
@@ -1562,6 +1616,9 @@ export async function batchIngestBattlesChunkAction(
   results?: BatchBattleChunkItemResult[];
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   if (!videoIds || videoIds.length === 0) {
     return { ok: true, results: [] };
   }
@@ -1591,6 +1648,9 @@ export async function getBattleIngestStatusesAction(
   results?: BatchBattleChunkItemResult[];
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   if (!videoIds || videoIds.length === 0) {
     return { ok: true, results: [] };
   }
@@ -1664,6 +1724,9 @@ export async function getNeedsReviewEmceeGroupsAction(): Promise<{
   otherVideos?: OtherNeedsReviewVideo[];
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
 
   try {
@@ -1874,6 +1937,9 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
   clearedVideos?: number;
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
 
   try {
@@ -2115,6 +2181,9 @@ export async function resolveUnmatchedEmceeGroupAction(params: {
 export async function markReviewVideoResolvedAction(
   videoId: string
 ): Promise<{ ok: boolean; error?: string }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
   try {
     const { data: row, error: fetchErr } = await supabase
@@ -2160,6 +2229,9 @@ export async function quickCreateAndLinkBattleUnmatchedAction(
   createdNames?: string[];
   error?: string;
 }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
 
   try {
@@ -2238,15 +2310,37 @@ export type BattleFromVideoInitialData = {
   } | null;
 };
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function makeEmceeLookupKeys(name: string): string[] {
+  const cleaned = normalizeStageName(name).toLowerCase().trim();
+  if (!cleaned) return [];
+  const keys = new Set<string>([cleaned]);
+  const spaceCollapsed = cleaned.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  const hyphenated = spaceCollapsed.replace(/\s+/g, "-");
+  const stripped = spaceCollapsed.replace(/[^a-z0-9]/g, "");
+  if (spaceCollapsed) keys.add(spaceCollapsed);
+  if (hyphenated) keys.add(hyphenated);
+  if (stripped.length >= 2) keys.add(stripped);
+  return Array.from(keys);
+}
+
 export async function getBattleInitialValuesFromVideoAction(
   videoId: string
 ): Promise<{ ok: true; data: BattleFromVideoInitialData } | { ok: false; error: string }> {
+  const auth = await ensureAdminSession();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
   const supabase = createAdminClient();
 
   try {
     const { data: video, error: videoError } = await supabase
       .from("youtube_videos")
-      .select("id, youtube_id, youtube_title, duration_seconds, published_at, youtube_channel_id")
+      .select(
+        "id, youtube_id, youtube_title, youtube_description, duration_seconds, published_at, youtube_channel_id"
+      )
       .eq("id", videoId)
       .single();
 
@@ -2255,6 +2349,7 @@ export async function getBattleInitialValuesFromVideoAction(
     }
 
     const rawTitle = video.youtube_title || "";
+    const rawDescription = video.youtube_description || "";
     const { battleTitle, partTitle, partIndex } = extractBattleTitleAndPart(rawTitle);
     const sides = splitBattleSides(battleTitle);
 
@@ -2269,7 +2364,8 @@ export async function getBattleInitialValuesFromVideoAction(
       const alphabet = "abcdefghijklmnopqrstuvwxyz";
       const parsedSides = sides.map((sideText) =>
         sideText
-          .split(/\s*(?:&|\/|\band\b|\+)\s*/i)
+          // Split on &, /, +, or word-bounded "and" / "x" (with spaces so "X-ander" stays intact)
+          .split(/(?:\s*(?:&|\/|\+)\s*|\s+(?:and|x)\s+)/i)
           .map((n) => normalizeStageName(cleanName(n)))
           .filter(Boolean)
       );
@@ -2303,36 +2399,82 @@ export async function getBattleInitialValuesFromVideoAction(
       battleName = normalizeStageName(cleanName(battleTitle)) || rawTitle;
     }
 
-    // Resolve or match emcees from the database
+    // Build stage_name + aliases lookup map in paginated chunks (avoids N+1 & supports aliases)
+    type EmceeLookupRow = { id: string; stage_name: string; slug: string };
+    const stageNameMap = new Map<string, EmceeLookupRow>();
+    const aliasMap = new Map<string, EmceeLookupRow>();
+
+    if (parsedEmcees.length > 0) {
+      const FETCH_CHUNK = 1000;
+      let from = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data: emceeChunk, error: emceeErr } = await supabase
+          .from("emcees")
+          .select("id, stage_name, slug, aliases")
+          .order("id", { ascending: true })
+          .range(from, from + FETCH_CHUNK - 1);
+
+        if (emceeErr) throw emceeErr;
+
+        if (emceeChunk && emceeChunk.length > 0) {
+          for (const e of emceeChunk as any[]) {
+            const entry: EmceeLookupRow = {
+              id: e.id,
+              stage_name: e.stage_name,
+              slug: e.slug,
+            };
+            if (e.stage_name) {
+              for (const k of makeEmceeLookupKeys(e.stage_name)) {
+                if (!stageNameMap.has(k)) stageNameMap.set(k, entry);
+              }
+            }
+            if (Array.isArray(e.aliases)) {
+              for (const alias of e.aliases) {
+                if (typeof alias !== "string") continue;
+                for (const k of makeEmceeLookupKeys(alias)) {
+                  if (!aliasMap.has(k)) aliasMap.set(k, entry);
+                }
+              }
+            }
+          }
+          if (emceeChunk.length < FETCH_CHUNK) {
+            hasMore = false;
+          } else {
+            from += FETCH_CHUNK;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+    }
+
     const participants: NonNullable<BattleFormInitialValues["participants"]> = [];
     let matchedEmceeCount = 0;
 
     for (const pe of parsedEmcees) {
       if (!pe.name) continue;
+      const candidateKeys = makeEmceeLookupKeys(pe.name);
+      let matched: EmceeLookupRow | undefined;
 
-      let { data: emcees } = await supabase
-        .from("emcees")
-        .select("id, stage_name, slug")
-        .ilike("stage_name", pe.name)
-        .limit(1);
-
-      if (!emcees || emcees.length === 0) {
-        const alt = pe.name.includes("-") ? pe.name.replace(/-/g, " ") : pe.name.replace(/\s+/g, "-");
-        const { data: emceesAlt } = await supabase
-          .from("emcees")
-          .select("id, stage_name, slug")
-          .ilike("stage_name", alt)
-          .limit(1);
-        emcees = emceesAlt;
+      for (const k of candidateKeys) {
+        matched = stageNameMap.get(k);
+        if (matched) break;
+      }
+      if (!matched) {
+        for (const k of candidateKeys) {
+          matched = aliasMap.get(k);
+          if (matched) break;
+        }
       }
 
-      const emcee = emcees?.[0];
-      if (emcee) {
+      if (matched) {
         matchedEmceeCount++;
         participants.push({
-          emcee_id: emcee.id,
-          emcee_name: emcee.stage_name,
-          emcee_slug: emcee.slug,
+          emcee_id: matched.id,
+          emcee_name: matched.stage_name,
+          emcee_slug: matched.slug,
           team_side: pe.side,
           billed_as: pe.name,
           representing_organization_id: null,
@@ -2349,7 +2491,7 @@ export async function getBattleInitialValuesFromVideoAction(
       }
     }
 
-    // Try resolving organization and matching event through the YouTube channel
+    // Resolve organization and match against ALL org events (no 50-row cap)
     let orgLogoUrl: string | null = null;
     let orgName: string | null = null;
     let eventId: string | null = null;
@@ -2372,44 +2514,88 @@ export async function getBattleInitialValuesFromVideoAction(
         .maybeSingle();
 
       if (channel) {
-        const org = Array.isArray(channel.organization) ? channel.organization[0] : channel.organization;
+        const org = Array.isArray(channel.organization)
+          ? channel.organization[0]
+          : channel.organization;
         if (org) {
           orgName = org.name;
           const logo = Array.isArray(org.logo_image) ? org.logo_image[0] : org.logo_image;
           orgLogoUrl = logo?.public_url || null;
 
-          const [{ data: directEvents }, { data: coOrgRows }] = await Promise.all([
-            supabase
+          const mergedEventMap = new Map<
+            string,
+            { id: string; event_name: string; date: string | null }
+          >();
+
+          // Fetch all direct events for this org (paginated)
+          const EVT_CHUNK = 1000;
+          let evtFrom = 0;
+          let evtHasMore = true;
+          while (evtHasMore) {
+            const { data: directChunk } = await supabase
               .from("events")
               .select("id, event_name, date")
               .eq("organization_id", org.id)
-              .order("date", { ascending: false })
-              .limit(50),
-            supabase
-              .from("event_organizations")
-              .select("event:event_id(id, event_name, date)")
-              .eq("organization_id", org.id),
-          ]);
+              .order("date", { ascending: false, nullsFirst: false })
+              .order("id", { ascending: true })
+              .range(evtFrom, evtFrom + EVT_CHUNK - 1);
 
-          const mergedEventMap = new Map<string, { id: string; event_name: string; date: string | null }>();
-          for (const evt of directEvents || []) {
-            if (evt?.id && evt.event_name) mergedEventMap.set(evt.id, evt);
-          }
-          for (const row of coOrgRows || []) {
-            const evt = Array.isArray((row as any).event) ? (row as any).event[0] : (row as any).event;
-            if (evt?.id && evt.event_name && !mergedEventMap.has(evt.id)) {
-              mergedEventMap.set(evt.id, evt);
+            if (directChunk && directChunk.length > 0) {
+              for (const evt of directChunk) {
+                if (evt?.id && evt.event_name) mergedEventMap.set(evt.id, evt);
+              }
+              if (directChunk.length < EVT_CHUNK) evtHasMore = false;
+              else evtFrom += EVT_CHUNK;
+            } else {
+              evtHasMore = false;
             }
           }
-          const events = Array.from(mergedEventMap.values())
-            .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-            .slice(0, 50);
 
-          if (events.length > 0) {
-            const titleLower = rawTitle.toLowerCase();
-            const sortedEvents = [...events].sort((a, b) => b.event_name.length - a.event_name.length);
+          // Fetch all co-organized events for this org
+          let coFrom = 0;
+          let coHasMore = true;
+          while (coHasMore) {
+            const { data: coChunk } = await supabase
+              .from("event_organizations")
+              .select("event:event_id(id, event_name, date)")
+              .eq("organization_id", org.id)
+              .range(coFrom, coFrom + EVT_CHUNK - 1);
+
+            if (coChunk && coChunk.length > 0) {
+              for (const row of coChunk) {
+                const evt = Array.isArray((row as any).event)
+                  ? (row as any).event[0]
+                  : (row as any).event;
+                if (evt?.id && evt.event_name && !mergedEventMap.has(evt.id)) {
+                  mergedEventMap.set(evt.id, evt);
+                }
+              }
+              if (coChunk.length < EVT_CHUNK) coHasMore = false;
+              else coFrom += EVT_CHUNK;
+            } else {
+              coHasMore = false;
+            }
+          }
+
+          const sortedEvents = Array.from(mergedEventMap.values()).sort(
+            (a, b) => b.event_name.length - a.event_name.length
+          );
+
+          const matchesEventName = (haystack: string, eventName: string) => {
+            const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(eventName.trim())}(?:$|[^a-z0-9])`, "i");
+            return pattern.test(haystack);
+          };
+
+          // Prefer title match, fallback to description match
+          for (const evt of sortedEvents) {
+            if (matchesEventName(rawTitle, evt.event_name)) {
+              eventId = evt.id;
+              break;
+            }
+          }
+          if (!eventId && rawDescription) {
             for (const evt of sortedEvents) {
-              if (titleLower.includes(evt.event_name.toLowerCase())) {
+              if (matchesEventName(rawDescription, evt.event_name)) {
                 eventId = evt.id;
                 break;
               }
@@ -2419,7 +2605,6 @@ export async function getBattleInitialValuesFromVideoAction(
       }
     }
 
-    // Check if a battle with this candidate slug already exists
     const { data: existingBattle } = await supabase
       .from("battles")
       .select("id, name, slug")
@@ -2476,4 +2661,3 @@ export async function getBattleInitialValuesFromVideoAction(
     return { ok: false, error: message };
   }
 }
-

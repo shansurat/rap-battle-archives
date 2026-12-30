@@ -23,20 +23,31 @@ type Props = {
   onComplete?: () => void;
 };
 
-export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete }: Props) {
+export function BatchManagerSheet({
+  open,
+  onOpenChange,
+  initialMode,
+  onComplete,
+}: Props) {
   const router = useRouter();
   const bm = useBatchManager({ open, initialMode, onComplete });
 
   const handleOpenBattle = (battleId: string) => {
     const params = new URLSearchParams(window.location.search);
     params.set("edit-battle", battleId);
-    router.push(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+    router.push(`${window.location.pathname}?${params.toString()}`, {
+      scroll: false,
+    });
   };
 
   const isFilteredEmptyTranscribe =
-    bm.mode === "transcribe" && bm.totalTranscribeCount > 0 && bm.visibleTasks.length === 0;
+    bm.mode === "transcribe" &&
+    bm.totalTranscribeCount > 0 &&
+    bm.visibleTasks.length === 0;
 
-  const emptyHeading = isFilteredEmptyTranscribe ? "No Matching Videos" : "Everything Optimized";
+  const emptyHeading = isFilteredEmptyTranscribe
+    ? "No Matching Videos"
+    : "Everything Optimized";
 
   const emptyMessage = isFilteredEmptyTranscribe
     ? "No untranscribed videos matched your current search or league filter."
@@ -80,34 +91,38 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
           />
         ) : (
           <>
-            {!bm.isLoading && (bm.tasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
-              <BatchStatusBar
-                mode={bm.mode}
-                visibleCount={bm.visibleTasks.length}
-                hiddenNonBattleCount={bm.hiddenNonBattleCount}
-                isProcessing={bm.isProcessing}
-                onlyBattleTitles={bm.onlyBattleTitles}
-                onToggleBattleTitles={bm.setOnlyBattleTitles}
-                battlesSortBy={bm.battlesSortBy}
-                onBattlesSortChange={bm.setBattlesSortBy}
-                chapterSortBy={bm.chapterSortBy}
-                onChapterSortChange={bm.setChapterSortBy}
-                transcribeSortBy={bm.transcribeSortBy}
-                onTranscribeSortChange={bm.setTranscribeSortBy}
-                transcribeLeague={bm.transcribeLeague}
-                onTranscribeLeagueChange={bm.setTranscribeLeague}
-                transcribeSearch={bm.transcribeSearch}
-                onTranscribeSearchChange={bm.setTranscribeSearch}
-                availableTranscribeLeagues={bm.availableTranscribeLeagues}
-                transcribePage={bm.transcribePage}
-                onTranscribePageChange={bm.setTranscribePage}
-                transcribePageSize={bm.transcribePageSize}
-                onTranscribePageSizeChange={bm.setTranscribePageSize}
-                transcribeTotalPages={bm.transcribeTotalPages}
-                totalTranscribeCount={bm.totalTranscribeCount}
-                filteredTranscribeCount={bm.filteredTranscribeCount}
-              />
-            )}
+            {!bm.isLoading &&
+              (bm.tasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
+                <BatchStatusBar
+                  mode={bm.mode}
+                  visibleCount={bm.visibleTasks.length}
+                  hiddenNonBattleCount={bm.hiddenNonBattleCount}
+                  isProcessing={bm.isProcessing}
+                  onlyBattleTitles={bm.onlyBattleTitles}
+                  onToggleBattleTitles={bm.setOnlyBattleTitles}
+                  battlesSortBy={bm.battlesSortBy}
+                  onBattlesSortChange={bm.setBattlesSortBy}
+                  chapterSortBy={bm.chapterSortBy}
+                  onChapterSortChange={bm.setChapterSortBy}
+                  transcribeSortBy={bm.transcribeSortBy}
+                  onTranscribeSortChange={bm.setTranscribeSortBy}
+                  transcribeLeague={bm.transcribeLeague}
+                  onTranscribeLeagueChange={bm.setTranscribeLeague}
+                  transcribeSearch={bm.transcribeSearch}
+                  onTranscribeSearchChange={bm.setTranscribeSearch}
+                  availableTranscribeLeagues={bm.availableTranscribeLeagues}
+                  transcribePage={bm.transcribePage}
+                  onTranscribePageChange={bm.setTranscribePage}
+                  transcribePageSize={bm.transcribePageSize}
+                  onTranscribePageSizeChange={bm.setTranscribePageSize}
+                  transcribeTotalPages={bm.transcribeTotalPages}
+                  totalTranscribeCount={bm.totalTranscribeCount}
+                  filteredTranscribeCount={bm.filteredTranscribeCount}
+                  battlesLeague={bm.battlesLeague}
+                  onBattlesLeagueChange={bm.setBattlesLeague}
+                  availableBattlesLeagues={bm.availableBattlesLeagues}
+                />
+              )}
 
             <div className="flex-1 overflow-y-auto min-h-0 bg-black">
               <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -54,6 +54,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
   // Mode-specific sort & filter options
   const [onlyBattleTitles, setOnlyBattleTitles] = useState(true);
   const [battlesSortBy, setBattlesSortBy] = useState<BatchSortOption>("date_asc");
+  const [battlesLeague, setBattlesLeague] = useState<string>("all");
   const [chapterSortBy, setChapterSortBy] = useState<BatchSortOption>("date_desc");
 
   // Transcribe mode filter, search, sort & pagination options
@@ -91,6 +92,9 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
               status: "pending" as TaskStatus,
               isLikelyBattle: v.isLikelyBattle,
               autoBattleStatus: v.auto_battle_status ?? null,
+              leagueId: v.leagueId,
+              leagueName: v.leagueName,
+              channelTitle: v.channelTitle,
               published_at: v.published_at,
               view_count: v.view_count,
             }))
@@ -213,6 +217,39 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     return buildTranscribeLeagueOptions(tasks);
   }, [mode, tasks]);
 
+  const availableBattlesLeagues: TranscribeLeagueOption[] = useMemo(() => {
+    if (mode !== "battles") return [];
+    const counts = new Map<string, { id: string; name: string; count: number }>();
+    for (const t of tasks) {
+      if (
+        onlyBattleTitles &&
+        t.status === "pending" &&
+        (t.isLikelyBattle === false || t.autoBattleStatus === "skipped")
+      ) {
+        continue;
+      }
+      const id = t.leagueId || "__unassigned__";
+      const name = t.leagueName || t.channelTitle || "Unassigned Channel";
+      const existing = counts.get(id);
+      if (existing) existing.count++;
+      else counts.set(id, { id, name, count: 1 });
+    }
+    return Array.from(counts.values()).sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+    );
+  }, [mode, tasks, onlyBattleTitles]);
+
+  useEffect(() => {
+    if (
+      mode === "battles" &&
+      battlesLeague !== "all" &&
+      availableBattlesLeagues.length > 0 &&
+      !availableBattlesLeagues.some((l) => l.id === battlesLeague)
+    ) {
+      setBattlesLeague("all");
+    }
+  }, [mode, battlesLeague, availableBattlesLeagues]);
+
   const filteredTranscribeTasks = useMemo(() => {
     if (mode !== "transcribe") return tasks;
     return filterAndSortTranscribeTasks(tasks, {
@@ -249,12 +286,17 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
     let list = tasks;
 
-    if (mode === "battles" && onlyBattleTitles) {
-      list = list.filter(
-        (t) =>
-          (t.isLikelyBattle !== false && t.autoBattleStatus !== "skipped") ||
-          t.status !== "pending"
-      );
+    if (mode === "battles") {
+      if (battlesLeague !== "all") {
+        list = list.filter((t) => (t.leagueId || "__unassigned__") === battlesLeague);
+      }
+      if (onlyBattleTitles) {
+        list = list.filter(
+          (t) =>
+            (t.isLikelyBattle !== false && t.autoBattleStatus !== "skipped") ||
+            t.status !== "pending"
+        );
+      }
     }
 
     if (mode === "chapters" || mode === "battles") {
@@ -428,10 +470,13 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
   const hiddenNonBattleCount = useMemo(() => {
     if (mode !== "battles") return 0;
-    return tasks.filter(
-      (t) => t.isLikelyBattle === false || t.autoBattleStatus === "skipped"
-    ).length;
-  }, [mode, tasks]);
+    return tasks.filter((t) => {
+      if (battlesLeague !== "all" && (t.leagueId || "__unassigned__") !== battlesLeague) {
+        return false;
+      }
+      return t.isLikelyBattle === false || t.autoBattleStatus === "skipped";
+    }).length;
+  }, [mode, tasks, battlesLeague]);
 
   return {
     mode,
@@ -469,5 +514,8 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     quickDraftingId,
     handleQuickDraftBattle,
     refetch: fetchData,
+    battlesLeague,
+    setBattlesLeague,
+    availableBattlesLeagues,
   };
 }
