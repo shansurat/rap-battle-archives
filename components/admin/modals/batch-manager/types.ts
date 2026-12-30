@@ -47,6 +47,9 @@ export interface BatchTask {
   // Shared metadata for sorting/display
   published_at?: string | null;
   view_count?: number;
+  // Battles mode fields
+  autoBattleStatus?: string | null;
+  forceIngest?: boolean;
 }
 
 export interface BatchStats {

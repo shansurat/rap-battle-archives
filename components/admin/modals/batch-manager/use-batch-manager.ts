@@ -65,8 +65,12 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
   const stopRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isProcessingRef = useRef(false);
+  const sessionTokenRef = useRef(0);
 
   const fetchData = useCallback(async () => {
+    const token = ++sessionTokenRef.current;
+
     if (mode === "review") {
       setTasks([]);
       setIsLoading(false);
@@ -77,6 +81,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     try {
       if (mode === "battles") {
         const res = await getUnlinkedVideosForBattlesAction();
+        if (token !== sessionTokenRef.current) return;
         if (res.ok && res.data) {
           setTasks(
             res.data.map((v) => ({
@@ -85,6 +90,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
               title: v.youtube_title || v.youtube_id,
               status: "pending" as TaskStatus,
               isLikelyBattle: v.isLikelyBattle,
+              autoBattleStatus: v.auto_battle_status ?? null,
               published_at: v.published_at,
               view_count: v.view_count,
             }))
@@ -92,11 +98,13 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
         }
       } else if (mode === "transcribe") {
         const res = await getMissingTranscriptionsAction();
+        if (token !== sessionTokenRef.current) return;
         if (res.ok && res.data) {
           setTasks(res.data.map(mapMissingTranscriptionToTask));
         }
       } else if (mode === "cleanup") {
         const res = await getOrphanedAudioAction();
+        if (token !== sessionTokenRef.current) return;
         if (res.ok && res.data) {
           setTasks(
             res.data.map((v: any) => ({
@@ -109,6 +117,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
         }
       } else if (mode === "chapters") {
         const res = await getMissingChaptersAction();
+        if (token !== sessionTokenRef.current) return;
         if (res.ok && res.data) {
           setTasks(
             res.data.map((v: any) => {
@@ -134,6 +143,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
         }
       } else if (mode === "sync") {
         const res = await getAllVideosAction();
+        if (token !== sessionTokenRef.current) return;
         if (res.ok && res.data) {
           setTasks(
             res.data.map((v: any) => ({
@@ -146,12 +156,14 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
         }
       }
     } finally {
-      setIsLoading(false);
+      if (token === sessionTokenRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [mode]);
 
   useEffect(() => {
-    if (open) {
+    if (open && !isProcessingRef.current) {
       setIsHalted(false);
       fetchData();
     }
@@ -159,6 +171,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
   useEffect(() => {
     if (!open && !isProcessing) {
+      sessionTokenRef.current++;
       setTasks([]);
       setIsHalted(false);
       setTranscribeSearch("");
@@ -175,6 +188,8 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
   useEffect(() => {
     return () => {
+      stopRef.current = true;
+      sessionTokenRef.current++;
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, []);
@@ -235,7 +250,11 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     let list = tasks;
 
     if (mode === "battles" && onlyBattleTitles) {
-      list = list.filter((t) => t.isLikelyBattle !== false || t.status !== "pending");
+      list = list.filter(
+        (t) =>
+          (t.isLikelyBattle !== false && t.autoBattleStatus !== "skipped") ||
+          t.status !== "pending"
+      );
     }
 
     if (mode === "chapters" || mode === "battles") {
@@ -268,41 +287,53 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
   ]);
 
   const runBatch = useCallback(async () => {
+    const runToken = sessionTokenRef.current;
+    const safeUpdateTask: typeof updateTask = (id, updates) => {
+      if (runToken !== sessionTokenRef.current) return;
+      updateTask(id, updates);
+    };
+
     stopRef.current = false;
+    isProcessingRef.current = true;
     setIsHalted(false);
     setIsProcessing(true);
 
     try {
       if (mode === "battles") {
-        await runBattlesBatch({ tasks: visibleTasks, stopRef, updateTask });
+        await runBattlesBatch({
+          tasks: visibleTasks,
+          force: !onlyBattleTitles,
+          stopRef,
+          updateTask: safeUpdateTask,
+        });
       } else if (mode === "cleanup") {
-        await runCleanupBatch({ tasks: visibleTasks, stopRef, updateTask });
+        await runCleanupBatch({ tasks: visibleTasks, stopRef, updateTask: safeUpdateTask });
       } else if (mode === "chapters") {
         await runChaptersBatch({
           tasks: visibleTasks,
           stopRef,
           onQuotaHalt: () => setIsHalted(true),
-          updateTask,
+          updateTask: safeUpdateTask,
         });
       } else if (mode === "sync") {
-        await runSyncBatch({ tasks: visibleTasks, stopRef, updateTask });
+        await runSyncBatch({ tasks: visibleTasks, stopRef, updateTask: safeUpdateTask });
       } else {
         await runTranscribeBatch({
           targetTasks: visibleTasks,
           getLatestTasks,
           stopRef,
           pollRef,
-          updateTask,
+          updateTask: safeUpdateTask,
         });
       }
     } finally {
+      isProcessingRef.current = false;
       setIsProcessing(false);
-      // Notify parent to refresh table (in battles mode also refresh after partial halt)
       if (!stopRef.current || mode === "battles") {
         onComplete?.();
       }
     }
-  }, [mode, visibleTasks, updateTask, getLatestTasks, onComplete]);
+  }, [mode, visibleTasks, onlyBattleTitles, updateTask, getLatestTasks, onComplete]);
 
   // Auto-resume chapters batch if there are active processing tasks on open
   useEffect(() => {
@@ -331,12 +362,13 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
       prev.map((t) =>
         failedSet.has(t.id)
           ? {
-              ...t,
-              status: "pending" as TaskStatus,
-              error: undefined,
-              subStatus: undefined,
-              battleOutcome: undefined,
-            }
+            ...t,
+            status: "pending" as TaskStatus,
+            error: undefined,
+            subStatus: undefined,
+            battleOutcome: undefined,
+            forceIngest: mode === "battles" ? true : t.forceIngest,
+          }
           : t
       )
     );
@@ -396,7 +428,9 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
 
   const hiddenNonBattleCount = useMemo(() => {
     if (mode !== "battles") return 0;
-    return tasks.filter((t) => t.isLikelyBattle === false).length;
+    return tasks.filter(
+      (t) => t.isLikelyBattle === false || t.autoBattleStatus === "skipped"
+    ).length;
   }, [mode, tasks]);
 
   return {

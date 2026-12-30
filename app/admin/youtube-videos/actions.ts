@@ -836,7 +836,7 @@ export async function batchCheckStatusesAction(
               await supabase.storage.from("audio").remove([storagePath]);
               await supabase.from("youtube_videos").update({ audio_storage_path: null }).eq("id", recordId);
             }
-          } catch {}
+          } catch { }
         }
 
         results[assemblyId] = {
@@ -1476,6 +1476,7 @@ export interface UnlinkedVideoCandidate {
   published_at: string | null;
   view_count: number;
   isLikelyBattle: boolean;
+  auto_battle_status: AutoBattleStatus | null;
 }
 
 export async function getUnlinkedVideosForBattlesAction(): Promise<{
@@ -1485,6 +1486,7 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
 }> {
   const supabase = createAdminClient();
   const unlinked: UnlinkedVideoCandidate[] = [];
+  const seenIds = new Set<string>();
   const FETCH_CHUNK_SIZE = 1000;
   let from = 0;
   let hasMore = true;
@@ -1494,19 +1496,19 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
       const { data: chunk, error } = await supabase
         .from("youtube_videos")
         .select(
-          "id, youtube_id, youtube_title, duration_seconds, published_at, view_count, battle_youtube_parts(id)"
+          "id, youtube_id, youtube_title, duration_seconds, published_at, view_count, auto_battle_status, battle_youtube_parts!left(id)"
         )
-        .order("published_at", { ascending: true })
+        .is("battle_youtube_parts", null)
+        .order("published_at", { ascending: true, nullsFirst: false })
+        .order("id", { ascending: true })
         .range(from, from + FETCH_CHUNK_SIZE - 1);
 
       if (error) throw error;
 
       if (chunk && chunk.length > 0) {
         for (const row of chunk as any[]) {
-          const parts = Array.isArray(row.battle_youtube_parts)
-            ? row.battle_youtube_parts
-            : [];
-          if (parts.length > 0) continue;
+          if (!row?.id || seenIds.has(row.id)) continue;
+          seenIds.add(row.id);
 
           const title = row.youtube_title || "";
           const duration = typeof row.duration_seconds === "number" ? row.duration_seconds : null;
@@ -1521,6 +1523,7 @@ export async function getUnlinkedVideosForBattlesAction(): Promise<{
             published_at: row.published_at || null,
             view_count: Number(row.view_count) || 0,
             isLikelyBattle,
+            auto_battle_status: (row.auto_battle_status as AutoBattleStatus) || null,
           });
         }
 
@@ -1577,6 +1580,55 @@ export async function batchIngestBattlesChunkAction(
     const message =
       err instanceof Error ? err.message : "Batch battle ingestion chunk failed.";
     console.error("[AutoBattle] Batch chunk error:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export async function getBattleIngestStatusesAction(
+  videoIds: string[]
+): Promise<{
+  ok: boolean;
+  results?: BatchBattleChunkItemResult[];
+  error?: string;
+}> {
+  if (!videoIds || videoIds.length === 0) {
+    return { ok: true, results: [] };
+  }
+
+  const supabase = createAdminClient();
+  try {
+    const { data, error } = await supabase
+      .from("youtube_videos")
+      .select(
+        "id, auto_battle_status, auto_battle_id, auto_battle_meta, battle_youtube_parts(battle_id)"
+      )
+      .in("id", videoIds);
+
+    if (error) throw error;
+
+    const results: BatchBattleChunkItemResult[] = (data || []).map((row: any) => {
+      const linkedPartBattleId = Array.isArray(row.battle_youtube_parts)
+        ? row.battle_youtube_parts[0]?.battle_id || null
+        : null;
+      const meta = row.auto_battle_meta || {};
+      const status: AutoBattleStatus =
+        row.auto_battle_status || (linkedPartBattleId ? "linked" : "failed");
+
+      return {
+        videoId: row.id,
+        status,
+        battleId: row.auto_battle_id || linkedPartBattleId || null,
+        reason: typeof meta.reason === "string" ? meta.reason : undefined,
+        unmatchedNames: Array.isArray(meta.unmatched_participants)
+          ? meta.unmatched_participants.map((u: any) => String(u.raw_name || "")).filter(Boolean)
+          : [],
+      };
+    });
+
+    return { ok: true, results };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to reconcile battle ingest statuses.";
     return { ok: false, error: message };
   }
 }
