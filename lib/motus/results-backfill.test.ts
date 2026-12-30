@@ -5,6 +5,7 @@ import {
   derivePedestalExpectedWinners,
   matchJudgeNameStrict,
   MOTUS_PROMPT_VERSION,
+  parseDescriptionJudges,
   parseGeminiExtractionJson,
   selectPilotBattles,
   selectTranscriptWindow,
@@ -567,5 +568,55 @@ describe("Motus results backfill core logic", () => {
     expect(unjudgedPromo.action).toBe("apply");
     expect(unjudgedPromo.nextWinner).toEqual([]);
     expect(unjudgedPromo.nextIsPromo).toBe(true);
+  });
+
+  it("parses Bahay Katay description judge rosters, injects them into prompts, and allows verified description guest judges", () => {
+    const desc = [
+      'Bahay Katay Tournament present\'s "Kalye Pugot Ulo"',
+      "February 23, 2018",
+      "",
+      "Hosted by:",
+      "Abaddon",
+      "https://www.facebook.com/Abaddonity/",
+      "",
+      "Judged By:",
+      "Skant Vee",
+      "https://www.facebook.com/PinoySkant",
+      "Romano",
+      "https://www.facebook.com/romano",
+      "Tsunami",
+      "https://www.facebook.com/fernando",
+      "",
+      "Instrumental by:",
+      "Ochomil",
+    ].join("\n");
+
+    const parsed = parseDescriptionJudges(desc);
+    expect(parsed).toEqual(["Skant Vee", "Romano", "Tsunami"]);
+
+    const bkBattle = makeBattle({ expectedJudges: parsed });
+    const prompt = buildMotusExtractionPrompt(
+      bkBattle,
+      ["Romano"],
+      "youtube_video",
+      undefined,
+      { leagueName: "Bahay Katay Entertainment", tournamentLabel: "Giniling Festival" }
+    );
+    expect(prompt).toContain("typically Abaddon, Flict-G, M Zhayt, or Yan-E");
+    expect(prompt).toContain("Official video description credited judges (3 listed): Skant Vee, Romano, Tsunami");
+
+    // Romano resolves as DB emcee; Skant Vee resolves as verified guest judge because he is in expectedJudges
+    expect(matchJudgeNameStrict("Romano", new Set(), judgeIndex, parsed)).toEqual({
+      judgeType: "emcee",
+      emceeId: "em-romano",
+      displayName: "Romano",
+    });
+    expect(matchJudgeNameStrict("Skant Vee", new Set(), judgeIndex, parsed)).toEqual({
+      judgeType: "guest",
+      guestName: "Skant Vee",
+      displayName: "Skant Vee",
+    });
+    // Uncredited unknown name still rejected
+    expect(matchJudgeNameStrict("Random Stranger", new Set(), judgeIndex, parsed)).toBeNull();
   });
 });

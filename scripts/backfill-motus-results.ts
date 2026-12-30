@@ -10,6 +10,7 @@ import {
   derivePedestalExpectedWinners,
   hasExplicitTallyInQuote,
   MOTUS_PROMPT_VERSION,
+  parseDescriptionJudges,
   parseGeminiExtractionJson,
   selectPilotBattles,
   selectTranscriptWindow,
@@ -371,6 +372,16 @@ async function extractMotusBattle(
     ) {
       return false;
     }
+    // If video description credits specific judges yet auto-captions yielded 0 named judge votes,
+    // escalate to video pass so we attribute each credited judge's spoken vote cleanly.
+    if (
+      rec.method === "transcript_text" &&
+      (battle.expectedJudges?.length ?? 0) > 0 &&
+      check.judgments.length > 0 &&
+      check.namedJudgesCount === 0
+    ) {
+      return false;
+    }
     return true;
   };
 
@@ -657,8 +668,8 @@ async function loadOrgDataset(supabase: SupabaseClient, orgSlug: string) {
     battle_youtube_parts: Array<{
       part_index: number | null;
       youtube_video:
-        | { youtube_id?: string | null; youtube_title?: string | null; duration_seconds?: number | null }
-        | Array<{ youtube_id?: string | null; youtube_title?: string | null; duration_seconds?: number | null }>
+        | { youtube_id?: string | null; youtube_title?: string | null; youtube_description?: string | null; duration_seconds?: number | null }
+        | Array<{ youtube_id?: string | null; youtube_title?: string | null; youtube_description?: string | null; duration_seconds?: number | null }>
         | null;
     }> | null;
     tournament_battles: Array<{
@@ -689,7 +700,7 @@ async function loadOrgDataset(supabase: SupabaseClient, orgSlug: string) {
         battle_judgments(id),
         battle_youtube_parts(
           part_index,
-          youtube_video:youtube_video_id(youtube_id, youtube_title, duration_seconds)
+          youtube_video:youtube_video_id(youtube_id, youtube_title, youtube_description, duration_seconds)
         ),
         tournament_battles(
           id,
@@ -775,6 +786,7 @@ async function loadOrgDataset(supabase: SupabaseClient, orgSlug: string) {
       youtubeId: vid?.youtube_id || null,
       youtubeTitle: vid?.youtube_title || null,
       durationSeconds: vid?.duration_seconds || 0,
+      expectedJudges: parseDescriptionJudges(vid?.youtube_description),
       sides,
       inTournament: Boolean(tb),
       tournamentId: trn?.id || null,
@@ -900,7 +912,12 @@ async function main() {
   );
   const promptOptions: ExtractionPromptOptions = {
     leagueName: orgName,
-    tournamentLabel: args.orgSlug === "kuwagagohan" ? "Nokturna" : "Pedestal",
+    tournamentLabel:
+      args.orgSlug === "kuwagagohan"
+        ? "Nokturna"
+        : args.orgSlug === "bahaykatay"
+          ? "Giniling Festival"
+          : "Pedestal",
   };
   const expectedWinners = derivePedestalExpectedWinners(battles, placements);
   const judgeIndex = buildJudgeEntityIndex(emcees, judges);

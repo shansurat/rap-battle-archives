@@ -117,6 +117,7 @@ export interface MotusBattleTarget {
   youtubeId: string | null;
   youtubeTitle: string | null;
   durationSeconds: number;
+  expectedJudges?: string[];
   sides: MotusBattleSide[];
   inTournament: boolean;
   tournamentId: string | null;
@@ -391,6 +392,33 @@ export function selectTranscriptWindow(
   };
 }
 
+export function parseDescriptionJudges(
+  description: string | null | undefined
+): string[] {
+  if (!description) return [];
+  const normalized = `${description.replace(/\r/g, "")}\n\n`;
+  const match = normalized.match(
+    /judged\s+by\s*:\s*\n([\s\S]*?)(?:\n\s*\n|\n(?:instrumental|music|video|beat|played|sponsored|introduction|follow|subscribe|special|edited|directed|bahay|facebook|youtube|camera|audio|sound|hosted))/i
+  );
+  if (!match) return [];
+
+  const seen = new Set<string>();
+  const judges: string[] = [];
+  for (const rawLine of match[1].split("\n")) {
+    const cleaned = rawLine
+      .replace(/https?:\/\/\S+/gi, "")
+      .replace(/^\s*[-,&•*]+\s*|\s*[-,&•*]+\s*$/g, "")
+      .trim();
+    if (!cleaned) continue;
+    if (/^(?:https?:|www\.|fb\.|and|&)$/i.test(cleaned)) continue;
+    const key = cleaned.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    judges.push(cleaned);
+  }
+  return judges;
+}
+
 export interface ExtractionPromptOptions {
   leagueName?: string;
   tournamentLabel?: string;
@@ -411,7 +439,9 @@ export function buildMotusExtractionPrompt(
   const tournamentLabel = promptOptions?.tournamentLabel || "Pedestal";
   const hostHint = /motus/i.test(leagueName)
     ? "typically M Zhayt or event emcee"
-    : "the event host";
+    : /bahay\s*katay/i.test(leagueName)
+      ? "typically Abaddon, Flict-G, M Zhayt, or Yan-E"
+      : "the event host";
 
   const sidesDesc = battle.sides
     .map((s) => `- Side "${s.side}": ${s.label}`)
@@ -420,6 +450,11 @@ export function buildMotusExtractionPrompt(
   const competitorNamesList = battle.sides
     .flatMap((s) => s.memberNames)
     .join(", ");
+
+  const expectedJudgesBlock =
+    battle.expectedJudges && battle.expectedJudges.length > 0
+      ? `\nOfficial video description credited judges (${battle.expectedJudges.length} listed): ${battle.expectedJudges.join(", ")}\nUse these exact spellings when attributing each judge's spoken vote. Still verify each judge's actual spoken vote and the host's official tally from the clip — NEVER invent a verdict or guess votes if the video does not show/announce them.\n`
+      : "";
 
   const tournamentContext = battle.inTournament
     ? `Tournament Context: ${battle.tournamentName || tournamentLabel}${battle.tournamentStage ? ` (${battle.tournamentStage})` : ""}. (Tournament matches are NEVER promo battles.)`
@@ -441,7 +476,7 @@ ${tournamentContext}
 
 Competitor Sides (USE THESE EXACT SIDE CODES):
 ${sidesDesc}
-
+${expectedJudgesBlock}
 Known Filipino battle rap judges/emcees for spelling reference (NOT exhaustive):
 ${knownJudgeNames.slice(0, 260).join(", ")}
 
@@ -637,7 +672,8 @@ export function buildJudgeEntityIndex(
 export function matchJudgeNameStrict(
   rawName: string,
   competitorNamesTight: Set<string>,
-  index: JudgeEntityIndex
+  index: JudgeEntityIndex,
+  expectedJudges?: string[]
 ): { judgeType: "emcee" | "guest"; emceeId?: string; guestName?: string; displayName: string } | null {
   const loose = normalizeLoose(rawName);
   const tight = normalizeTight(rawName);
@@ -669,6 +705,24 @@ export function matchJudgeNameStrict(
       guestName: matchedGuest.guest_name,
       displayName: matchedGuest.guest_name,
     };
+  }
+
+  if (expectedJudges && expectedJudges.length > 0) {
+    const matchedExpected = expectedJudges.find((cand) => {
+      const cLoose = normalizeLoose(cand);
+      const cTight = normalizeTight(cand);
+      return Boolean(cTight && (cLoose === loose || cTight === tight));
+    });
+    if (matchedExpected) {
+      const cTight = normalizeTight(matchedExpected);
+      if (!competitorNamesTight.has(cTight)) {
+        return {
+          judgeType: "guest",
+          guestName: matchedExpected.trim(),
+          displayName: matchedExpected.trim(),
+        };
+      }
+    }
   }
 
   return null;
@@ -1134,7 +1188,8 @@ export function validateAndPlanBattleResult(
         const matched = matchJudgeNameStrict(
           j.name,
           competitorNamesTight,
-          judgeIndex
+          judgeIndex,
+          battle.expectedJudges
         );
         if (!matched) continue;
 

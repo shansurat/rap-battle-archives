@@ -48,3 +48,5 @@ tsc.log
 
 STYLE_GUIDE.MD
 google-service-account.json
+
+.tmp
