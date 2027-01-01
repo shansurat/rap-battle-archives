@@ -20,7 +20,7 @@ export function formatBattleTitle(slug: string | null) {
 export function getBaseUrl(): string {
   const siteUrl = Deno.env.get("SITE_URL") || Deno.env.get("NEXT_PUBLIC_SITE_URL");
   if (siteUrl) return siteUrl.replace(/\/+$/, "");
-  return "https://rapbattlearchives.site";
+  return "https://bersus.rapbattlearchives.site";
 }
 
 export const GET_BATTLE_SELECT = `
@@ -29,7 +29,7 @@ export const GET_BATTLE_SELECT = `
   name,
   match_format,
   vocal_format,
-  primary_language,
+  primary_language,7
   view_count,
   winner,
   is_promo,
@@ -162,10 +162,10 @@ Deno.serve(async (req) => {
 
     const rawEventOrgs = Array.isArray(event?.event_organizations)
       ? [...event.event_organizations].sort((a: any, b: any) => {
-          const pDiff = (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0);
-          if (pDiff !== 0) return pDiff;
-          return (a.sort_order ?? 0) - (b.sort_order ?? 0);
-        })
+        const pDiff = (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0);
+        if (pDiff !== 0) return pDiff;
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      })
       : [];
     const seenOrgIds = new Set<string>();
     const organizers: Array<{ id: string; name: string; slug: string | null; logo: string | null; isPrimary: boolean }> = [];
@@ -470,12 +470,12 @@ Deno.serve(async (req) => {
 
     const rawMatchFormat = row.match_format || "1v1";
     const isNoShowFormat = rawMatchFormat.toLowerCase().includes("noshow");
-    
+
     const cleanFormat = (fmt: string, def: string) => {
       if (!fmt) return def;
       return fmt.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
     };
-    
+
     const cleanedMatchFormat = rawMatchFormat.replace(/_?noshow/i, "");
     const formatName = cleanFormat(row.vocal_format, "Acappella");
     const matchFormatName = cleanFormat(cleanedMatchFormat, "1v1");

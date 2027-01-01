@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const PUBSUBHUBBUB_URL = "https://pubsubhubbub.appspot.com/subscribe";
-const FALLBACK_PRODUCTION_URL = "https://rapbattlearchives.site";
+const FALLBACK_PRODUCTION_URL = "https://bersus.rapbattlearchives.site";
 const FALLBACK_FLIPTOP_CHANNEL_ID = "UCBdHwFIE4AJWSa3Wxdu7bAQ";
 
 export interface WebSubSyncResult {

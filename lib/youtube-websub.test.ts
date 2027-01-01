@@ -20,7 +20,7 @@ describe("getWebSubCallbackUrl", () => {
 
   it("prefers WEBSUB_CALLBACK_BASE_URL over NEXT_PUBLIC_SITE_URL and strips trailing slashes", () => {
     process.env.WEBSUB_CALLBACK_BASE_URL = "https://rap-battle-archives.vercel.app///";
-    process.env.NEXT_PUBLIC_SITE_URL = "https://rapbattlearchives.site";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://bersus.rapbattlearchives.site";
 
     expect(getWebSubCallbackUrl()).toBe(
       "https://rap-battle-archives.vercel.app/api/videos/listener"
@@ -29,7 +29,7 @@ describe("getWebSubCallbackUrl", () => {
 
   it("prepends https:// when WEBSUB_CALLBACK_BASE_URL omits protocol", () => {
     process.env.WEBSUB_CALLBACK_BASE_URL = "cron.rapbattlearchives.site/";
-    process.env.NEXT_PUBLIC_SITE_URL = "https://rapbattlearchives.site";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://bersus.rapbattlearchives.site";
 
     expect(getWebSubCallbackUrl()).toBe(
       "https://cron.rapbattlearchives.site/api/videos/listener"
@@ -42,7 +42,7 @@ describe("getWebSubCallbackUrl", () => {
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
     expect(getWebSubCallbackUrl()).toBe(
-      "https://rapbattlearchives.site/api/videos/listener"
+      "https://bersus.rapbattlearchives.site/api/videos/listener"
     );
   });
 });

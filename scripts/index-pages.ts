@@ -8,7 +8,7 @@ dotenv.config({ path: path.join(__dirname, '../.env.local') });
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://rapbattlearchives.site';
+const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://bersus.rapbattlearchives.site';
 
 if (!supabaseUrl || !supabaseKey) {
   console.error("Missing Supabase credentials in .env.local");
